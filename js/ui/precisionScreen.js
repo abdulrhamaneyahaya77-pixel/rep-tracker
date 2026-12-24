@@ -44,6 +44,7 @@ export function precisionScreen(root) {
       if (left) return;
       notice.replaceChildren();
       player.hidden = false;
+      player.scrollIntoView({ block: 'center' });
       counted = 0;
       tracker = new RepTracker(EXERCISES[row.exercise]);
       analyzer.start(video);
