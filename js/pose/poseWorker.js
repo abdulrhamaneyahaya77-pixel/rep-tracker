@@ -12,15 +12,21 @@ async function load(delegate) {
     runningMode: 'VIDEO',
     numPoses: 1,
   });
-  return delegate;
+  // Les premières images servent de préchauffage, seule la dernière est chronométrée.
+  const blank = new OffscreenCanvas(256, 256);
+  blank.getContext('2d').fillRect(0, 0, 256, 256);
+  let start = 0;
+  for (let time = 1; time <= 3; time++) {
+    start = performance.now();
+    landmarker.detectForVideo(blank, time);
+  }
+  return performance.now() - start;
 }
 
 self.onmessage = async ({ data }) => {
   if (data.type === 'load') {
     try {
-      // Le GPU est plus rapide, mais certains téléphones ne le permettent pas dans un worker.
-      const delegate = data.delegate ? await load(data.delegate) : await load('GPU').catch(() => load('CPU'));
-      self.postMessage({ type: 'ready', delegate });
+      self.postMessage({ type: 'ready', ms: await load(data.delegate) });
     } catch (error) {
       self.postMessage({ type: 'load-error', message: String(error?.message ?? error) });
     }

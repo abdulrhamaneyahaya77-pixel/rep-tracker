@@ -4,22 +4,45 @@
 // On n'envoie une image que si le worker a fini la précédente ; sinon on la SAUTE.
 // Il n'y a jamais de file d'attente, donc jamais de retard qui s'accumule.
 
+const SLOW_MS = 100; // au-delà, moins de 10 images/s : trop peu pour bien compter
 let worker = null;
 let loading = null;
 
-// Le modèle n'est chargé qu'une fois, puis réutilisé par tous les écrans.
-function loadWorker() {
-  loading ??= new Promise((resolve, reject) => {
-    worker = new Worker(new URL('./poseWorker.js', import.meta.url), { type: 'module' });
+function startWorker(delegate) {
+  worker = new Worker(new URL('./poseWorker.js', import.meta.url), { type: 'module' });
+  return new Promise((resolve, reject) => {
     worker.onerror = () => reject(new Error('Le module d\'analyse ne se charge pas.'));
     worker.onmessage = ({ data }) => {
-      if (data.type === 'ready') resolve(data.delegate);
-      else reject(new Error(data.message));
+      if (data.type === 'ready') resolve(data.ms);
+      else if (data.type === 'load-error') reject(new Error(data.message));
     };
-    // ?delegate=CPU dans l'adresse force le processeur (utile pour comparer).
-    worker.postMessage({ type: 'load', delegate: new URLSearchParams(location.search).get('delegate') });
-  }).catch((error) => {
-    worker?.terminate();
+    worker.postMessage({ type: 'load', delegate });
+  });
+}
+
+// Le GPU est en général plus rapide, mais pas sur tous les téléphones : on l'essaie,
+// on le chronomètre, et on passe au processeur (CPU) s'il échoue ou s'il est lent.
+// Il faut un NOUVEAU worker : MediaPipe ne se charge pas deux fois dans le même.
+async function chooseDelegate() {
+  // ?delegate=CPU ou GPU dans l'adresse impose le choix (utile pour comparer).
+  const forced = new URLSearchParams(location.search).get('delegate');
+  if (forced !== 'CPU') {
+    try {
+      const ms = await startWorker('GPU');
+      if (forced === 'GPU' || ms < SLOW_MS) return 'GPU';
+    } catch (error) {
+      console.warn('GPU indisponible', error);
+    }
+    worker.terminate();
+  }
+  await startWorker('CPU');
+  return 'CPU';
+}
+
+// Le modèle n'est chargé qu'une fois, puis réutilisé par tous les écrans.
+function loadWorker() {
+  loading ??= chooseDelegate().catch((error) => {
+    worker.terminate();
     loading = null; // permet le bouton « Réessayer »
     throw error;
   });
