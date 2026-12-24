@@ -1,0 +1,12 @@
+{
+  "name": "rep-tracker",
+  "version": "1.0.0",
+  "description": "PWA qui compte les répétitions d'exercice avec la caméra",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node tools/server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}
