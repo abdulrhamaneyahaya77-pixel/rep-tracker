@@ -23,12 +23,16 @@ test('compteur : un squat complet compte une répétition', () => {
   assert.deepEqual(run([175, 140, 90, 120, 170]), ['rep']);
 });
 
+test('compteur : un squat est compté même si l\'analyse saute les angles intermédiaires', () => {
+  assert.deepEqual(run([175, 90, 120, 170]), ['rep']);
+});
+
 test('compteur : un squat trop peu profond est signalé et pas compté', () => {
   assert.deepEqual(run([175, 140, 120, 170]), ['shallow']);
 });
 
 test('compteur : un angle qui tremble autour des seuils ne compte rien (hystérésis)', () => {
-  assert.deepEqual(run([175, 149, 151, 149, 158, 149, 165]), []);
+  assert.deepEqual(run([175, 134, 136, 134, 143, 134, 150]), []);
   assert.deepEqual(run([175, 140, 99, 101, 99, 101, 170]), ['rep']);
 });
 

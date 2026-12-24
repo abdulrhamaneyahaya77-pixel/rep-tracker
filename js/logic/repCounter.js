@@ -8,8 +8,8 @@
 // SEARCH évite un faux positif : la personne qui se relève après avoir posé
 // le téléphone. On ne compte rien tant qu'on ne l'a pas vue en position haute.
 //
-// Hystérésis : on quitte UP sous `start` (150°) mais on n'y revient qu'au-dessus
-// de `up` (160°). Un angle qui tremble autour d'un seuil ne compte donc rien.
+// Hystérésis : on quitte UP sous `start` (135°) mais on n'y revient qu'au-dessus
+// de `up` (145°). Un angle qui tremble autour d'un seuil ne compte donc rien.
 export class RepCounter {
   constructor({ up, start, down, attempt }) {
     this.limits = { up, start, down, attempt };
@@ -29,10 +29,16 @@ export class RepCounter {
 
     if (this.state === 'SEARCH') {
       if (angle > up) this.#stand();
-    } else if (this.state === 'UP') {
-      this.minAngle = angle;
-      if (angle < start) this.state = 'GOING_DOWN';
-    } else if (this.state === 'GOING_DOWN') {
+      return null;
+    }
+
+    if (this.state === 'UP') {
+      if (angle >= start) this.minAngle = 180; // toujours debout
+      else this.state = 'GOING_DOWN';
+    }
+    // Pas de « else » ici : si l'analyse est lente, l'angle peut passer de 150° à 90°
+    // entre deux images, et il faut alors traverser deux états d'un coup.
+    if (this.state === 'GOING_DOWN') {
       if (angle < down) {
         this.state = 'DOWN';
       } else if (angle > up) {
